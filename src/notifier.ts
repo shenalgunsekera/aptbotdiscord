@@ -29,8 +29,8 @@ export class Notifier {
 
   async tick(): Promise<number> {
     const sql = db();
-    const [cfg] = await sql<{ discord_admin_channel_id: string | null; discord_payments_channel_id: string | null; discord_escalation_channel_id: string | null }[]>`
-      select discord_admin_channel_id, discord_payments_channel_id, discord_escalation_channel_id from config where id`;
+    const [cfg] = await sql<{ discord_admin_channel_id: string | null; discord_payments_channel_id: string | null; discord_escalation_channel_id: string | null; discord_crypto_cashout_channel_id: string | null }[]>`
+      select discord_admin_channel_id, discord_payments_channel_id, discord_escalation_channel_id, discord_crypto_cashout_channel_id from config where id`;
 
     const rows = await sql<Notification[]>`
       with c as (
@@ -57,7 +57,10 @@ export class Notifier {
       const channelId = n.audience === 'admins'
         ? (n.kind === 'escalation.item'
             ? cfg?.discord_escalation_channel_id
-            : ((n.kind === 'payment.detected' ? cfg?.discord_payments_channel_id : null) ?? cfg?.discord_admin_channel_id))
+            : ((n.kind === 'payment.detected' ? cfg?.discord_payments_channel_id
+                // A crypto cash-out to pay goes to its own channel when one is set (0127).
+                : n.kind === 'withdraw.needs_payout' && (n.payload as any)?.crypto ? cfg?.discord_crypto_cashout_channel_id
+                : null) ?? cfg?.discord_admin_channel_id))
         : chanFor.get(Number(n.id));
       const rendered = render(n);
       if (!channelId || !rendered) { await sql`update notifications set status='skipped' where id=${n.id}`; continue; }
