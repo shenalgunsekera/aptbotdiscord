@@ -170,6 +170,8 @@ export function render(n: Notification): Rendered | null {
     // ── Staff-attention (escalation) feed ── pre-rendered by the sweep; just print
     // it. Convert Telegram *bold* to Discord **bold** (the text is shared). No buttons.
     case 'escalation.item':
+    // Two accounts cashing out to one tag (0129) — same pre-rendered text.
+    case 'fraud.shared_tag':
       return { content: String(p.text ?? '').replace(/\*(.+?)\*/g, '**$1**') };
 
     // ── Announcement to every player (and the admin channel for a test) ──
