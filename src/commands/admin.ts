@@ -439,6 +439,48 @@ export async function adjustCmd(i: ChatInputCommandInteraction): Promise<void> {
 }
 
 /**
+ * EARLY RAKEBACK (poker) / LOSSBACK (sports) — log what this ticket's player has
+ * claimed early (0131). Bookkeeping only, no money moves. /earlyrb 20 is short for
+ * add; with no amount it shows the total. Staff who also play can end up linked to
+ * a player's channel, so their accounts are ignored, and we never guess.
+ */
+export async function earlyCmd(
+  i: ChatInputCommandInteraction, kind: 'rakeback' | 'lossback', action: 'add' | 'subtract' | 'set' | 'reset' | 'show',
+): Promise<void> {
+  const a = await currentAdmin(i.user.id);
+  if (!a) return void (await i.reply({ ephemeral: true, content: 'Admins only.' }));
+  const dollars = i.options.getNumber('amount');
+  const act = action === 'show' && dollars !== null ? 'add' : action;
+  const cents = dollars === null ? null : Math.round(dollars * 100);
+  const found = await db()<{ id: string; display_name: string | null }[]>`
+    select p.id, p.display_name from players p
+      join discord_players dp on dp.player_id = p.id
+     where dp.ticket_channel_id = ${i.channelId}
+       and not exists (select 1 from discord_admins da join admins ad on ad.id = da.admin_id
+                        where da.discord_id = dp.discord_id and not ad.disabled)`;
+  if (found.length !== 1) {
+    return void (await i.reply({ ephemeral: true, content: found.length
+      ? `More than one player is linked to this channel (${found.map((p) => p.display_name ?? 'unnamed').join(', ')}), so I can't tell who you mean.`
+      : "No player is linked to this channel, so there's nothing to log here." }));
+  }
+  const pl = found[0]!;
+  const name = pl.display_name ?? 'this player';
+  if (act === 'show') {
+    const [r] = await db()<{ total: number }[]>`
+      select total from early_bonus_totals where player_id = ${pl.id} and kind = ${kind}`;
+    return void (await i.reply({ ephemeral: true, content: `📒 ${name} — early ${kind}: **${money(Number(r?.total ?? 0))}**` }));
+  }
+  try {
+    const [r] = await mutate(async (sql) => sql<{ total_before: number; total_after: number }[]>`
+      select total_before, total_after
+        from early_bonus_apply(${pl.id}::uuid, ${kind}, ${act}, ${cents}::bigint, ${a.id}::uuid, ${`dc:${i.id}`})`);
+    const did = act === 'add' ? `Added ${money(cents!)} to` : act === 'subtract' ? `Took ${money(cents!)} off`
+      : act === 'set' ? 'Set' : 'Reset';
+    await i.reply({ ephemeral: false, content: `✅ ${did} ${name}'s early ${kind}. Total: **${money(Number(r!.total_after))}** (was ${money(Number(r!.total_before))})` });
+  } catch (e) { if (isUserError(e)) return void (await i.reply({ ephemeral: true, content: `❌ ${userMessage(e)}` })); throw e; }
+}
+
+/**
  * /paymentchannel · /adminchannel — designate the current channel. The payments
  * feed (detected money-in) goes to the payments channel; everything else to the
  * admin channel. Admins only.

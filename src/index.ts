@@ -151,6 +151,16 @@ async function onSlash(i: any): Promise<void> {
     case 'resumewithdraw': return void (await admin.resumeWithdraw(i));
     case 'adjust': return void (await admin.adjustCmd(i));
     case 'reversepayment': return void (await admin.reversePayment(i));
+    case 'earlyrb': return void (await admin.earlyCmd(i, 'rakeback', 'show'));
+    case 'addearlyrb': return void (await admin.earlyCmd(i, 'rakeback', 'add'));
+    case 'subtractearlyrb': return void (await admin.earlyCmd(i, 'rakeback', 'subtract'));
+    case 'setearlyrb': return void (await admin.earlyCmd(i, 'rakeback', 'set'));
+    case 'resetearlyrb': return void (await admin.earlyCmd(i, 'rakeback', 'reset'));
+    case 'earlylb': return void (await admin.earlyCmd(i, 'lossback', 'show'));
+    case 'addearlylb': return void (await admin.earlyCmd(i, 'lossback', 'add'));
+    case 'subtractearlylb': return void (await admin.earlyCmd(i, 'lossback', 'subtract'));
+    case 'setearlylb': return void (await admin.earlyCmd(i, 'lossback', 'set'));
+    case 'resetearlylb': return void (await admin.earlyCmd(i, 'lossback', 'reset'));
     case 'paymentchannel': return void (await admin.setChannel(i, 'payments'));
     case 'adminchannel': return void (await admin.setChannel(i, 'admin'));
     case 'escalations': return void (await admin.setChannel(i, 'escalation'));

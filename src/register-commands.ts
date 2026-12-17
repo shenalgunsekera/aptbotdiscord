@@ -33,6 +33,18 @@ export const COMMANDS = [
   new SlashCommandBuilder().setName('adjust').setDescription('(admin) +amount grows the cash-out; -amount records a payment you made')
     .addNumberOption((o) => o.setName('amount').setDescription('e.g. 50 to add, or -50 to record a payment you made').setRequired(true))
     .addAttachmentOption((o) => o.setName('receipt').setDescription('Screenshot of the payment (required for a negative amount)')),
+  // Early rakeback (poker) / lossback (sports) log.
+  ...([['rb', 'rakeback'], ['lb', 'lossback']] as const).flatMap(([sfx, kind]) => [
+    new SlashCommandBuilder().setName(`early${sfx}`).setDescription(`(admin) Show this player's early ${kind}, or add an amount`)
+      .addNumberOption((o) => o.setName('amount').setDescription('Amount they are claiming, e.g. 20').setMinValue(0.01)),
+    new SlashCommandBuilder().setName(`addearly${sfx}`).setDescription(`(admin) Add to this player's early ${kind}`)
+      .addNumberOption((o) => o.setName('amount').setDescription('e.g. 20').setRequired(true).setMinValue(0.01)),
+    new SlashCommandBuilder().setName(`subtractearly${sfx}`).setDescription(`(admin) Subtract from this player's early ${kind}`)
+      .addNumberOption((o) => o.setName('amount').setDescription('e.g. 20').setRequired(true).setMinValue(0.01)),
+    new SlashCommandBuilder().setName(`setearly${sfx}`).setDescription(`(admin) Set this player's early ${kind} to an amount`)
+      .addNumberOption((o) => o.setName('amount').setDescription('e.g. 20').setRequired(true).setMinValue(0)),
+    new SlashCommandBuilder().setName(`resetearly${sfx}`).setDescription(`(admin) Reset this player's early ${kind} to 0`),
+  ]),
   new SlashCommandBuilder().setName('paymentchannel').setDescription('(admin) Make this channel the payments feed'),
   new SlashCommandBuilder().setName('adminchannel').setDescription('(admin) Make this channel the admin channel'),
   new SlashCommandBuilder().setName('escalations').setDescription('(admin) Make this channel the overdue/small/manual work feed'),
