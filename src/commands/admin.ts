@@ -164,6 +164,27 @@ export async function loaderDone(i: ButtonInteraction, orderId: string, delta: n
   await done(i, `✅ **Transaction completed by ${i.user.username}**${delta === 0 ? ' — nothing was available' : ' — ' + money(Math.abs(delta))}`);
 }
 
+/** ↩️ Back to queue — the player cancelled a cash-out, then wants it after all.
+ *  Undo the cancel: the cash-out returns to its old place in the queue with its
+ *  amount, the re-load job closes, and the player is told. */
+export async function loaderKeep(i: ButtonInteraction, orderId: string): Promise<void> {
+  await i.deferUpdate();
+  const a = await admin(i); if (!a) return;
+  let r: { amount: number; remaining: number };
+  try {
+    const res = await mutate(async (sql) => await sql<{ r: { amount: number; remaining: number } }[]>`select withdraw_cancel_undo(${orderId}::uuid, ${a.id}::uuid) as r`);
+    r = res![0]!.r;
+  } catch (e) {
+    if (!isUserError(e)) return void (await fail(i, e));
+    await i.followUp({ ephemeral: true, content: `❌ ${userMessage(e)}` }).catch(() => {});
+    return void (await showLoaderStep(i, orderId));
+  }
+  const text = `↩️ **Back in the queue** · by ${i.user.username} — the player kept their ${money(r.amount)} cash-out` +
+    (r.remaining !== r.amount ? ` (now ${money(r.remaining)} waiting)` : '') + '. Nothing to re-load.';
+  await editDiscordCard(i.client, 'loader_order', orderId, text).catch(() => {});
+  await done(i, text);
+}
+
 /** "Failed" → ask WHY in a modal, so the player can be told the reason. */
 export async function loaderFail(i: ButtonInteraction, orderId: string): Promise<void> {
   if (!(await admin(i))) return;

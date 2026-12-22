@@ -222,6 +222,7 @@ async function onComponent(i: any): Promise<void> {
   if (id.startsWith('fv:discard:')) return void (await admin.discard(i, arg));
   if (id.startsWith('lo:claim:')) return void (await admin.loaderClaim(i, arg));
   if (id.startsWith('lo:done:')) return void (await admin.loaderDone(i, parts[2]!, Number(parts[3])));
+  if (id.startsWith('lo:keep:')) return void (await admin.loaderKeep(i, arg));
   if (id.startsWith('lo:fail:')) return void (await admin.loaderFail(i, arg));
   if (id.startsWith('lo:failreason:')) return void (await admin.loaderFailReason(i, arg));
   if (id.startsWith('lo:short:')) return void (await admin.loaderShort(i, arg));
